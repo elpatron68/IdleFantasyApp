@@ -1,5 +1,6 @@
 package com.fantasyidler.ui.viewmodel
 
+import com.fantasyidler.simulator.PetBattle
 import com.fantasyidler.util.withAppLocale
 
 import android.content.Context
@@ -18,6 +19,8 @@ import com.fantasyidler.data.model.QueuedAction
 import com.fantasyidler.data.model.SessionFrame
 import com.fantasyidler.data.model.SkillSession
 import com.fantasyidler.data.model.Skills
+import com.fantasyidler.repository.PetArenaCollectResult
+import com.fantasyidler.repository.PetArenaRepository
 import com.fantasyidler.repository.BoostRepository
 import com.fantasyidler.repository.ChurchRepository
 import com.fantasyidler.repository.GameDataRepository
@@ -59,6 +62,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -339,6 +343,7 @@ class HomeViewModel @Inject constructor(
     private val saveSlotRepo: SaveSlotRepository,
     private val storyRepo: StoryRepository,
     private val json: Json,
+    private val arenaRepo: PetArenaRepository,
 ) : ViewModel() {
 
     private val _extra = MutableStateFlow(HomeUiState())
@@ -347,6 +352,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { sessionRepo.recoverActiveSession(queuedSessionStarter) }
         viewModelScope.launch { sessionRepo.recoverActiveWorkerSession(1, workerStarter) }
         viewModelScope.launch { sessionRepo.recoverActiveWorkerSession(2, workerStarter) }
+        viewModelScope.launch { sessionRepo.recoverPetArenaSession() }
         viewModelScope.launch { playerRepo.awardMissingCapes() }
         viewModelScope.launch { playerRepo.migratePetsFromInventory(gameData.pets) }
         viewModelScope.launch { playerRepo.ensureCharacterCreatedAt() }
@@ -384,6 +390,56 @@ class HomeViewModel @Inject constructor(
         val completedCount2: Int,
         val extra: HomeUiState,
     )
+
+    /** The running or finished Pet Arena battle, for its Home card (null = the arena slot is idle). */
+    val petArenaSession: StateFlow<PetArenaHomeUi?> = combine(
+        sessionRepo.activeWorkerSessionFlow(PetArenaRepository.PET_ARENA_SLOT),
+        playerRepo.playerFlow,
+    ) { session, player ->
+        if (session == null) return@combine null
+        val frames: List<SessionFrame> = try { json.decodeFromString(session.frames) } catch (_: Exception) { emptyList() }
+        val flags: PlayerFlags? = player?.let { p -> try { json.decodeFromString<PlayerFlags>(p.flags) } catch (_: Exception) { null } }
+        var running = 0
+        val zoneId = PetArenaRepository.zoneIdOf(session.activityKey)
+        val trainerId = PetArenaRepository.trainerIdOf(session.activityKey)
+        val ultimateId = PetArenaRepository.ultimateIdOf(session.activityKey)
+        PetArenaHomeUi(
+            sessionId    = session.sessionId,
+            zoneId       = zoneId,
+            trainerId    = trainerId,
+            ultimateId   = ultimateId,
+            emoji        = gameData.petArena.ultimate?.takeIf { it.id == ultimateId }?.emoji
+                ?: gameData.petArena.trainers.firstOrNull { it.id == trainerId }?.emoji
+                ?: gameData.petArena.zones.firstOrNull { it.id == zoneId }?.emoji ?: "🐾",
+            startedAt    = session.startedAt,
+            endsAt       = session.endsAt,
+            completed    = session.completed,
+            winsByMinute = frames.map { running += it.kills; running },
+            teamEmoji    = flags?.petTeam.orEmpty().mapNotNull { gameData.pets[it]?.emoji },
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** True when a Pet Arena battle has finished and waits to be collected (town card dot). */
+    val petArenaReady: StateFlow<Boolean> = petArenaSession
+        .map { it?.completed == true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** The Home arena card's countdown reached zero: mark the battle finished even if its alarm was missed. */
+    fun onPetArenaExpiredLocally() {
+        viewModelScope.launch { arenaRepo.completeIfExpired() }
+    }
+
+    fun collectPetArena() {
+        viewModelScope.launch {
+            petArenaResult.value = arenaRepo.collect() ?: return@launch
+        }
+    }
+
+    /** A collected arena session waiting on its results dialog. */
+    val petArenaResult = MutableStateFlow<PetArenaCollectResult?>(null)
+    val petEmoji: Map<String, String> = gameData.pets.mapValues { it.value.emoji }
+    val petData: Map<String, com.fantasyidler.data.json.PetData> = gameData.pets
+    fun petArenaResultConsumed() { petArenaResult.value = null }
 
     val uiState: StateFlow<HomeUiState> = combine(
         combine(playerRepo.playerFlow, sessionRepo.activeSessionFlow, sessionRepo.completedCountFlow) { a, b, c -> Triple(a, b, c) },
@@ -718,6 +774,7 @@ class HomeViewModel @Inject constructor(
                     Skills.MERCANTILE -> collectMercantileSession(session, frames, grantXp, ctx, acc)
                     else -> collectGenericSkillSession(session, frames, grantXp, ctx, acc)
                 }
+                playerRepo.recordHiddenSessionStats(session, frames)
             }
 
             for (session in sessions) sessionRepo.deleteSession(session.sessionId)
@@ -1055,16 +1112,16 @@ class HomeViewModel @Inject constructor(
         val bossSkillLvls    = playerRepo.getSkillLevels()
         val bossArrowsRec    = allArrowsConsumed.mapValues { (_, qty) -> (qty * (reclaimChance(bossSkillLvls[Skills.RANGED] ?: 1) + boostRepo.arrowReclaimBonus(ctx.flags)).coerceAtMost(0.95)).toInt() }.filterValues { it > 0 }
         val bossRunesRec     = allRunesConsumed.mapValues  { (_, qty) -> (qty * (reclaimChance(bossSkillLvls[Skills.MAGIC] ?: 1) + boostRepo.runeReclaimBonus(ctx.flags)).coerceAtMost(0.95)).toInt() }.filterValues { it > 0 }
-        val ownedPets: List<OwnedPet> = if (ctx.flags.ironman) emptyList()
-            else try { json.decodeFromString(ctx.player.pets) } catch (_: Exception) { emptyList() }
+        val ownedPets: List<OwnedPet> = PetBattle.boostingPets(
+            try { json.decodeFromString(ctx.player.pets) } catch (_: Exception) { emptyList() }, ctx.flags.ironman)
         val perSkillPetBoostPct = bossXpBySkill.keys.associateWith { skill ->
             ownedPets.sumOf { ownedPet ->
                 val pd = gameData.pets[ownedPet.id]
                 if (pd == null) 0
                 else when {
-                    pd.boostedSkill == "all" -> pd.boostPercent
-                    pd.boostedSkill == skill -> pd.boostPercent
-                    pd.boostedSkill == "combat" && skill in Skills.COMBAT -> pd.boostPercent
+                    pd.boostedSkill == "all" -> PetBattle.boostPercent(pd.boostPercent, ownedPet.xp)
+                    pd.boostedSkill == skill -> PetBattle.boostPercent(pd.boostPercent, ownedPet.xp)
+                    pd.boostedSkill == "combat" && skill in Skills.COMBAT -> PetBattle.boostPercent(pd.boostPercent, ownedPet.xp)
                     else -> 0
                 }
             }
@@ -1614,8 +1671,8 @@ class HomeViewModel @Inject constructor(
             val petCoinMult = if (flags.ironman) 1.0f else PlayerRepository.gooseCoinMultiplier(json.decodeFromString<List<OwnedPet>>(workerPlayer.pets)).toFloat()
             val blessingCoinMult = blessingChurchCoinMult * petCoinMult
             val innXpMult        = townRepo.workerXpMultiplier(flags)
-            val workerOwnedPets: List<OwnedPet> = if (flags.ironman) emptyList()
-                else try { json.decodeFromString(workerPlayer.pets) } catch (_: Exception) { emptyList() }
+            val workerOwnedPets: List<OwnedPet> = PetBattle.boostingPets(
+                try { json.decodeFromString(workerPlayer.pets) } catch (_: Exception) { emptyList() }, flags.ironman)
 
             val combinedXpBySkill = mutableMapOf<String, Long>()
             val combinedItems     = mutableMapOf<String, Int>()
@@ -1653,9 +1710,9 @@ class HomeViewModel @Inject constructor(
                                     val pd = gameData.pets[ownedPet.id]
                                     if (pd == null) 0
                                     else when {
-                                        pd.boostedSkill == "all" -> pd.boostPercent
-                                        pd.boostedSkill == skill -> pd.boostPercent
-                                        pd.boostedSkill == "combat" && skill in Skills.COMBAT -> pd.boostPercent
+                                        pd.boostedSkill == "all" -> PetBattle.boostPercent(pd.boostPercent, ownedPet.xp)
+                                        pd.boostedSkill == skill -> PetBattle.boostPercent(pd.boostPercent, ownedPet.xp)
+                                        pd.boostedSkill == "combat" && skill in Skills.COMBAT -> PetBattle.boostPercent(pd.boostPercent, ownedPet.xp)
                                         else -> 0
                                     }
                                 }

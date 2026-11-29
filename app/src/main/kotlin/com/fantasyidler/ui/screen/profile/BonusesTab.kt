@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.fantasyidler.simulator.PetBattle
 import com.fantasyidler.R
 import com.fantasyidler.data.json.EquipmentData
 import com.fantasyidler.data.json.PetData
@@ -73,7 +74,7 @@ internal fun BonusesTab(
 
     // Ironman: purchased multipliers are inert, but earned prestige effects apply,
     // so show the notice only when no prestige nodes or post-prestige boosts are active either.
-    if (state.ironman && state.prestigeEffects.isEmpty() && prestigeBoosts.isEmpty()) {
+    if (state.ironman && state.prestigeEffects.isEmpty() && prestigeBoosts.isEmpty() && PetBattle.AETHER_PET !in state.ownedPetIds) {
         Box(
             modifier         = Modifier.fillMaxSize().padding(32.dp),
             contentAlignment = Alignment.Center,
@@ -92,13 +93,15 @@ internal fun BonusesTab(
     val blessingActive = state.activeBlessingXpPct > 0 && state.activeBlessingExpiresAt > now
     val capeKey        = state.equipped[EquipSlot.CAPE]
     val cape           = capeKey?.let { allEquipment[it] }?.takeIf { it.capeBonus > 0f }
-    val bonusPets      = allPets.values.filter { it.id in state.ownedPetIds && it.boostPercent > 0 }
+    // Ironmen keep only the Aether Hatchling's boost.
+    val bonusPets      = allPets.values.filter { it.id in state.ownedPetIds && it.boostPercent > 0 && (!state.ironman || it.id == PetBattle.AETHER_PET) }
     val prestigeEffects = state.prestigeEffects
 
     val isGatheringCape = cape != null && (cape.capeSkill ?: "") !in COMBAT_CAPE_SKILLS
     val isCombatCape    = cape != null && !isGatheringCape
 
-    val allPetBoostPct     = bonusPets.filter { it.boostedSkill == "all" }.sumOf { it.boostPercent }
+    fun petPct(pet: PetData) = PetBattle.boostPercent(pet.boostPercent, state.petXp[pet.id] ?: 0L)
+    val allPetBoostPct     = bonusPets.filter { it.boostedSkill == "all" }.sumOf { petPct(it) }
     val specificBonusPets  = bonusPets.filter { it.boostedSkill != "all" && it.boostedSkill.isNotEmpty() }
 
     val activeCapeSkills = Skills.ALL.filter { skillKey ->
@@ -136,7 +139,7 @@ internal fun BonusesTab(
         val yieldPct  = if (!isXpCape) ((capeMult - 1f) * 100 + 0.5f).toInt() else 0
         val capeXpPct = if (isXpCape) ((capeMult - 1f) * 100 + 0.5f).toInt() else 0
 
-        val specificPetPct = specificBonusPets.filter { it.boostedSkill == skillKey }.sumOf { it.boostPercent }
+        val specificPetPct = specificBonusPets.filter { it.boostedSkill == skillKey }.sumOf { petPct(it) }
         val totalPetPct    = specificPetPct + allPetBoostPct
         val effects        = prestigeEffects[skillKey].orEmpty()
         val prestigePct    = (effects[PrestigeBoosts.XP_PCT] ?: 0.0).toInt()
@@ -283,7 +286,7 @@ internal fun BonusesTab(
                 items(bonusPets.filter { it.boostedSkill == "all" }, key = { it.id }) { pet ->
                     BonusRow(
                         name  = GameStrings.petName(context, pet.id),
-                        pct   = "+${pet.boostPercent}%",
+                        pct   = "+${petPct(pet)}%",
                         scope = stringResource(R.string.bonus_all_skills),
                     )
                 }
