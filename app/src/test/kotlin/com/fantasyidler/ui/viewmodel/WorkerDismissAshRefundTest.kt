@@ -12,6 +12,8 @@ import com.fantasyidler.data.model.SessionFrame
 import com.fantasyidler.data.model.Skills
 import com.fantasyidler.data.model.WorkerTier
 import com.fantasyidler.repository.PetArenaRepository
+import com.fantasyidler.repository.SiegeAlarmScheduler
+import com.fantasyidler.repository.SiegeRepository
 import com.fantasyidler.repository.BackupScheduler
 import com.fantasyidler.repository.BoostRepository
 import com.fantasyidler.repository.BuffNotificationScheduler
@@ -136,13 +138,15 @@ class WorkerDismissAshRefundTest {
         val backupScheduler = BackupScheduler(context, sessionRepo, globalStateRepo)
         val saveSlotRepo = SaveSlotRepository(
             context, playerRepo, sessionRepo, questRepo, farmingRepo, guildRepo,
-            globalStateRepo, queuedStarter, workerStarter, backupScheduler, buffScheduler, json,
+            globalStateRepo, queuedStarter, workerStarter, backupScheduler, buffScheduler, json, PetArenaRepository(playerRepo, sessionRepo, gameData, json),
+            SiegeRepository(playerRepo, sessionRepo, gameData, MercenaryRepository(playerRepo, gameData), SiegeAlarmScheduler(context), json),
         )
         viewModel = HomeViewModel(
             boostRepo, context, playerRepo, sessionRepo, gameData, questRepo, guildRepo,
             townRepo, queuedStarter, workerStarter, slayerRepo, monumentRepo, seasonalRepo,
             titleRepo, saveSlotRepo, StoryRepository(playerRepo), json,
             PetArenaRepository(playerRepo, sessionRepo, gameData, json),
+            SiegeRepository(playerRepo, sessionRepo, gameData, MercenaryRepository(playerRepo, gameData), SiegeAlarmScheduler(context), json),
         )
         runBlocking { playerRepo.getOrCreatePlayer() }
     }

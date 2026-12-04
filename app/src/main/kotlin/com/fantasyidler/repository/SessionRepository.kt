@@ -151,13 +151,16 @@ class SessionRepository @Inject constructor(
         playerMutexHeld: Boolean = false,
         catalystKey: String? = null,
         catalystQty: Int = 0,
+        /** Backdates the start (a fight caught up after time the app missed); null = now. */
+        startedAt: Long? = null,
     ): SkillSession {
         val now = System.currentTimeMillis()
+        val start = startedAt ?: now
         val session = SkillSession(
             sessionId            = UUID.randomUUID().toString(),
             skillName            = skillName,
-            startedAt            = now,
-            endsAt               = now + durationMs,
+            startedAt            = start,
+            endsAt               = start + durationMs,
             frames               = frames,
             activityKey          = activityKey,
             isWorkerSession      = true,
@@ -166,7 +169,9 @@ class SessionRepository @Inject constructor(
             levelAtStart         = levelAtStart,
             catalystKey          = catalystKey,
             catalystQty          = catalystQty,
-            startElapsedMs       = SystemClock.elapsedRealtime(),
+            // Anchored as if the clock had been running since the backdated start, so the
+            // ironman clock check measures it like any other session.
+            startElapsedMs       = SystemClock.elapsedRealtime() - (now - start),
             startBootCount       = currentBootCount(),
         )
         sessionDao.insert(session)
@@ -388,8 +393,11 @@ class SessionRepository @Inject constructor(
     }
 
     /** Pet Arena slot after a reboot or slot switch: re-arm the alarm, or finish it if overdue. No queue. */
-    suspend fun recoverPetArenaSession() {
-        val session = try { getActiveWorkerSession(PetArenaRepository.PET_ARENA_SLOT) } catch (_: Exception) { null } ?: return
+    suspend fun recoverPetArenaSession() = recoverQueuelessSlotSession(PetArenaRepository.PET_ARENA_SLOT)
+
+    /** A slot without a worker queue (the Pet Arena, town sieges): re-arm its alarm, or finish it if overdue. */
+    suspend fun recoverQueuelessSlotSession(slot: Int) {
+        val session = try { getActiveWorkerSession(slot) } catch (_: Exception) { null } ?: return
         if (session.completed) return
         try {
             if (System.currentTimeMillis() >= session.endsAt && hasTrustedClock(session)) markCompleted(session.sessionId)

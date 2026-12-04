@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
@@ -117,6 +118,8 @@ fun HomeScreen(
     onNavigateToGuildHall: () -> Unit = {},
     onNavigateToChurch: () -> Unit = {},
     onNavigateToMonument: () -> Unit = {},
+    onNavigateToSiege: () -> Unit = {},
+    onNavigateToSiegeBattle: () -> Unit = {},
     onNavigateToSlayer: () -> Unit = {},
     onNavigateToBuilder: () -> Unit = {},
     onNavigateToHouse: () -> Unit = {},
@@ -138,6 +141,8 @@ fun HomeScreen(
     val context           = LocalContext.current
 
     AppBannerEffect(state.snackbarMessage, viewModel::snackbarConsumed)
+    val siegeResult by viewModel.siegeResult.collectAsState()
+    siegeResult?.let { SiegeResultDialog(it, onDismiss = viewModel::siegeResultConsumed) }
     val petArenaResult by viewModel.petArenaResult.collectAsState()
     val petArenaSlot by viewModel.petArenaSession.collectAsState()
     petArenaResult?.let {
@@ -735,6 +740,8 @@ fun HomeScreen(
                 MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             val monumentTouchDotVisible = state.showMonumentTouchIndicator && state.monumentTouchAvailable
             val petArenaReady by viewModel.petArenaReady.collectAsState()
+            val siegeSlot by viewModel.siegeHome.collectAsState()
+            val siegeReady = siegeSlot?.completed == true
             val townGridRows: @Composable () -> Unit = {
                 if (state.onElderIsle) {
                     // Isle-flavored grid: mirrors mainland town-grid card styling; 4 cards.
@@ -789,6 +796,7 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             TownGridCard(Icons.Filled.Pets, stringResource(R.string.pet_arena_title), onClick = onNavigateToPetArena, modifier = Modifier.weight(1f), showDot = petArenaReady)
+                            TownGridCard(Icons.Filled.Castle, stringResource(R.string.siege_town_card), onClick = onNavigateToSiege, modifier = Modifier.weight(1f), showDot = siegeReady)
                             if (state.dockBuilt) {
                                 TownGridCard(
                                     Icons.Filled.Explore,
@@ -798,7 +806,7 @@ fun HomeScreen(
                                 )
                             }
                             // Keep the three-column card width when the row isn't full.
-                            Spacer(Modifier.weight(if (state.dockBuilt) 1f else 2f))
+                            if (!state.dockBuilt) Spacer(Modifier.weight(1f))
                         }
                         Row(
                             modifier              = Modifier.fillMaxWidth(),
@@ -1093,6 +1101,19 @@ fun HomeScreen(
                     onOpenArena = if (state.onElderIsle) null else onNavigateToPetArena,
                     onWatch     = onNavigateToPetBattle,
                     onAbandon   = viewModel::abandonPetArena,
+                )
+            }
+            // ── Town siege card ──────────────────────────────────────────
+            val siege by viewModel.siegeHome.collectAsState()
+            siege?.let { s ->
+                SiegeHomeCard(
+                    siege       = s,
+                    context     = context,
+                    showEndTime = state.showSessionEndTime,
+                    onCollect   = viewModel::collectSiege,
+                    onOpen      = if (state.onElderIsle) null else onNavigateToSiege,
+                    onWatch     = onNavigateToSiegeBattle,
+                    onDue       = viewModel::onSiegeDue,
                 )
             }
         }

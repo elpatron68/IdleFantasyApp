@@ -124,6 +124,37 @@ class PetArenaQueueTest {
     }
 
     @Test
+    fun `auto-feed skips the treats the player turned off and follows their order`() = runBlocking {
+        seed(hp = 0.1, inventory = """{"starfruit_treat":5,"pumpkin_treat":9,"carrot_treat":9}""", autoFeed = true)
+        arenaRepo.setTreatUsed("starfruit_treat", use = false)
+        arenaRepo.setTreatOrder("ascending")
+
+        val start = arenaRepo.start(zone)
+
+        assertEquals(PetBattleStartResult.SUCCESS, start.result)
+        assertEquals(mapOf("carrot_treat" to 6), start.fed)
+        val inventory: Map<String, Int> = json.decodeFromString(playerRepo.getOrCreatePlayer().inventory)
+        assertEquals(5, inventory["starfruit_treat"])
+    }
+
+    @Test
+    fun `duplicate pet drops raise its tier until it fights at legendary strength`() = runBlocking {
+        seed()
+        suspend fun ent() = playerRepo.getOwnedPets().first { it.id == "ent" }
+
+        assertEquals(PlayerRepository.PetDrop.NEW, playerRepo.awardPet("ent"))
+        assertEquals(0, ent().ascension)
+        assertEquals(PlayerRepository.PetDrop.ASCENDED, playerRepo.awardPet("ent", count = 3))
+        assertEquals(3, ent().ascension)
+        assertEquals(PlayerRepository.PetDrop.ASCENDED, playerRepo.awardPet("ent", count = 5))
+        assertEquals("common climbs 4 tiers to legendary", 4, ent().ascension)
+        assertEquals(PlayerRepository.PetDrop.DUPLICATE, playerRepo.awardPet("ent"))
+
+        assertEquals(PlayerRepository.PetDrop.NEW, playerRepo.awardPet("golden_goose", count = 2))
+        assertEquals("single-source pets never ascend", 0, playerRepo.getOwnedPets().first { it.id == "golden_goose" }.ascension)
+    }
+
+    @Test
     fun `auto-feed off leaves the treats alone`() = runBlocking {
         seed(hp = 0.5, inventory = """{"starfruit_treat":1}""")
 
@@ -260,5 +291,47 @@ class PetArenaQueueTest {
         val trainerMs = arenaRepo.estimateFightMs(pip, flags, pets)!!
         assertTrue("trainer fight should end early, was $trainerMs", trainerMs < 60 * 60_000L)
         assertNull(arenaRepo.estimateFightMs(zone, flags.copy(petTeam = emptyList()), pets))
+    }
+
+    private val hour = 60 * 60_000L
+
+    /** Moves the running fight so it started at [startedAt], as if the app had been away since. */
+    private suspend fun moveRunningFight(startedAt: Long) {
+        val s = arenaRepo.activeSession()!!
+        sessionRepo.deleteSession(s.sessionId)
+        sessionRepo.insertSession(s.copy(startedAt = startedAt, endsAt = startedAt + (s.endsAt - s.startedAt), startElapsedMs = null))
+    }
+
+    @Test
+    fun `fights missed while away run back to back from when each one ended`() = runBlocking {
+        seed(queue = listOf(zone, zone))
+        arenaRepo.start(zone)
+        val firstEnd = System.currentTimeMillis() - 90 * 60_000L
+        moveRunningFight(firstEnd - hour)
+
+        assertTrue(arenaRepo.advanceQueue())
+
+        // Fight 2 ran from 90 to 30 minutes ago; fight 3 started 30 minutes ago and is still going.
+        val running = arenaRepo.activeSession()!!
+        assertFalse(running.completed)
+        assertEquals(firstEnd + hour, running.startedAt)
+        val flags = playerRepo.getFlags()
+        assertEquals(2, flags.petArenaBanked?.fights)
+        assertTrue(flags.petArenaQueue.isEmpty())
+    }
+
+    @Test
+    fun `a catch-up stops at the fight that is still running`() = runBlocking {
+        seed(queue = listOf(zone))
+        arenaRepo.start(zone)
+        val firstEnd = System.currentTimeMillis() - 30 * 60_000L
+        moveRunningFight(firstEnd - hour)
+
+        assertTrue(arenaRepo.advanceQueue())
+
+        val running = arenaRepo.activeSession()!!
+        assertFalse(running.completed)
+        assertEquals(firstEnd, running.startedAt)
+        assertEquals(1, playerRepo.getFlags().petArenaBanked?.fights)
     }
 }
