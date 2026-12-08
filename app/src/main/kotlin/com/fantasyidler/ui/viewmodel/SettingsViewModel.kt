@@ -19,6 +19,7 @@ import com.fantasyidler.repository.NotificationPrefsRepository
 import com.fantasyidler.repository.PlayerRepository
 import com.fantasyidler.repository.QuestRepository
 import com.fantasyidler.repository.SaveSlotRepository
+import com.fantasyidler.repository.SaveViewerUrlRepository
 import com.fantasyidler.repository.SessionRepository
 import com.fantasyidler.repository.SiegeRepository
 import com.fantasyidler.repository.StoryRepository
@@ -38,6 +39,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import javax.inject.Inject
 
@@ -63,6 +66,7 @@ class SettingsViewModel @Inject constructor(
     private val storyRepo: StoryRepository,
     private val siegeRepo: SiegeRepository,
     private val notificationPrefsRepo: NotificationPrefsRepository,
+    private val saveViewerUrlRepo: SaveViewerUrlRepository,
     private val json: Json,
 ) : ViewModel() {
 
@@ -77,8 +81,27 @@ class SettingsViewModel @Inject constructor(
     /** Device-wide notification choices; loaded once, then kept in step with every change made here. */
     val notificationPrefs: StateFlow<NotificationPrefs> = _notificationPrefs
 
+    private val _viewerUrl = MutableStateFlow("")
+
+    /** Device-wide Save Viewer link (fork); not stored in [PlayerFlags]. */
+    val viewerUrl: StateFlow<String> = _viewerUrl
+
     init {
-        viewModelScope.launch { _notificationPrefs.value = notificationPrefsRepo.get() }
+        viewModelScope.launch {
+            _notificationPrefs.value = notificationPrefsRepo.get()
+            var url = saveViewerUrlRepo.get()
+            if (url.isBlank()) {
+                val player = playerRepo.getOrCreatePlayer()
+                val legacy = runCatching {
+                    json.parseToJsonElement(player.flags).jsonObject["viewer_url"]?.jsonPrimitive?.content
+                }.getOrNull().orEmpty()
+                if (legacy.isNotBlank()) {
+                    url = legacy
+                    saveViewerUrlRepo.set(url)
+                }
+            }
+            _viewerUrl.value = url
+        }
     }
 
     fun updateNotificationPrefs(transform: (NotificationPrefs) -> NotificationPrefs) {
@@ -129,14 +152,6 @@ class SettingsViewModel @Inject constructor(
         .map { player ->
             if (player == null) return@map ""
             try { json.decodeFromString<PlayerFlags>(player.flags).backupFolderUri }
-            catch (_: Exception) { "" }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-
-    val viewerUrl: StateFlow<String> = playerRepo.playerFlow
-        .map { player ->
-            if (player == null) return@map ""
-            try { json.decodeFromString<PlayerFlags>(player.flags).viewerUrl }
             catch (_: Exception) { "" }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
@@ -491,15 +506,15 @@ class SettingsViewModel @Inject constructor(
 
     fun setViewerUrl(url: String) {
         viewModelScope.launch {
-            val flags = playerRepo.getFlags()
-            playerRepo.updateFlags(flags.copy(viewerUrl = url.trim()))
+            val trimmed = url.trim()
+            saveViewerUrlRepo.set(trimmed)
+            _viewerUrl.value = trimmed
         }
     }
 
     fun uploadToViewer(onDone: (Result<UploadResponse>) -> Unit) {
         viewModelScope.launch {
-            val flags = playerRepo.getFlags()
-            val target = SaveViewerClient.parseViewerUrl(flags.viewerUrl).getOrElse {
+            val target = SaveViewerClient.parseViewerUrl(_viewerUrl.value).getOrElse {
                 onDone(Result.failure(it))
                 return@launch
             }

@@ -23,4 +23,6 @@ object GlobalStateKey {
     const val CLOUD_SYNC          = "cloud_sync"
     /** Which notifications this device shows ([NotificationPrefs] JSON). Device-level, never part of a save. */
     const val NOTIFICATION_PREFS  = "notification_prefs"
+    /** Personal Save Viewer URL for direct upload; device-level (fork), never part of upstream saves. */
+    const val VIEWER_URL          = "viewer_url"
 }
