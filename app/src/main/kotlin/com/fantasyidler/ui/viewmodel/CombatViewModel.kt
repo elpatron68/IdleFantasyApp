@@ -18,6 +18,7 @@ import com.fantasyidler.data.json.EnemyData
 import com.fantasyidler.data.json.EquipmentData
 import com.fantasyidler.data.json.SpellData
 import com.fantasyidler.data.model.EquipSlot
+import com.fantasyidler.data.model.GearPreset
 import com.fantasyidler.data.model.MainStory
 import com.fantasyidler.data.model.DungeonRunStats
 import com.fantasyidler.data.model.OwnedPet
@@ -98,6 +99,8 @@ data class CombatUiState(
     val noFoodWarningPending: Boolean = false,
     val pendingDungeonKey: String? = null,
     val equippedFood: Map<String, Int> = emptyMap(),
+    /** Saved combat gear loadouts, shown on the Gear tab. */
+    val gearPresets: List<GearPreset> = emptyList(),
     val selectedPotionKey: String? = null,
     val availablePotions: Map<String, Int> = emptyMap(),
     val dungeonRuns: Map<String, Int> = emptyMap(),
@@ -336,6 +339,7 @@ class CombatViewModel @Inject constructor(
                 skillLevels             = levels,
                 skillXp                 = xpMap,
                 equipped                = equipped,
+                gearPresets             = flags.gearPresets,
                 inventory               = inventory,
                 equippedWeapon          = equippedWeapon,
                 equippedWeapons         = equippedWeapons,
@@ -522,6 +526,57 @@ class CombatViewModel @Inject constructor(
                 activeSpell = spell?.name,
                 magicLoadoutSpellName = if (activeStyle == "magic") spell?.name else flags.magicLoadoutSpellName,
             ))
+        }
+    }
+
+    /** Saves what's worn now (all combat slots, style, arrows, spell) as a loadout: a new one, or over [index]. */
+    fun saveGearPreset(name: String, index: Int? = null) {
+        val trimmed = name.trim().take(GearPreset.MAX_NAME_LENGTH)
+        if (trimmed.isEmpty()) return
+        val state = uiState.value
+        val preset = GearPreset(
+            name             = trimmed,
+            equipped         = EquipSlot.COMBAT_SLOTS.associateWith { state.equipped[it] },
+            activeWeaponSlot = state.selectedWeaponSlot,
+            arrowKey         = state.selectedArrowKey,
+            spellName        = state.selectedSpell?.name,
+        )
+        viewModelScope.launch {
+            playerRepo.updateGearPresets { list ->
+                if (index != null && index in list.indices) list.toMutableList().also { it[index] = preset }
+                else if (list.size < GearPreset.MAX_PRESETS) list + preset
+                else list
+            }
+            _extra.update { it.copy(snackbarMessage = context.withAppLocale().getString(R.string.gear_preset_saved, trimmed)) }
+        }
+    }
+
+    fun renameGearPreset(index: Int, name: String) {
+        val trimmed = name.trim().take(GearPreset.MAX_NAME_LENGTH)
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            playerRepo.updateGearPresets { list ->
+                if (index in list.indices) list.toMutableList().also { it[index] = it[index].copy(name = trimmed) } else list
+            }
+        }
+    }
+
+    fun deleteGearPreset(index: Int) {
+        viewModelScope.launch {
+            playerRepo.updateGearPresets { list -> if (index in list.indices) list.filterIndexed { i, _ -> i != index } else list }
+        }
+    }
+
+    fun loadGearPreset(index: Int) {
+        val preset = uiState.value.gearPresets.getOrNull(index) ?: return
+        viewModelScope.launch {
+            val skipped = playerRepo.applyGearPreset(preset, gameData.equipment)
+            // Drop the transient picks so the screen reads the style, arrow and spell the preset just wrote.
+            _extra.update { it.copy(selectedWeaponSlot = null, selectedArrowKey = null, selectedSpell = null) }
+            val ctx = context.withAppLocale()
+            val msg = if (skipped.isEmpty()) ctx.getString(R.string.gear_preset_loaded, preset.name)
+                      else ctx.getString(R.string.gear_preset_loaded_skipped, preset.name, skipped.distinct().joinToString(", ") { GameStrings.itemName(ctx, it) })
+            _extra.update { it.copy(snackbarMessage = msg) }
         }
     }
 
@@ -765,7 +820,7 @@ class CombatViewModel @Inject constructor(
                     playerStrength      = (levels[Skills.STRENGTH]  ?: 1) + boostRepo.combatStatBonus(Skills.STRENGTH, flags, levels[Skills.STRENGTH] ?: 1),
                     playerDefence       = (levels[Skills.DEFENSE]   ?: 1) + totalDefenseBonus + boostRepo.combatStatBonus(Skills.DEFENSE, flags, levels[Skills.DEFENSE] ?: 1),
                     blessingDefBonus    = ChurchRepository.defBonus(flags, blessingPrayerCapeMult(flags, equipped, inventory.keys, gameData), gameData.blessings),
-                    playerHp            = (levels[Skills.HITPOINTS] ?: 1) + boostRepo.combatStatBonus(Skills.HITPOINTS, flags, levels[Skills.HITPOINTS] ?: 1) + flags.towerHpBonus,
+                    playerHp            = (levels[Skills.HITPOINTS] ?: 1) + boostRepo.hpLevelBonus(flags, levels[Skills.HITPOINTS] ?: 1) + flags.towerHpBonus,
                     weaponAttackBonus   = totalAttackBonus,
                     weaponStrengthBonus = totalStrengthBonus,
                     combatStyle         = combatStyle,
@@ -990,7 +1045,7 @@ class CombatViewModel @Inject constructor(
                     playerAttack       = (levels[Skills.ATTACK]    ?: 1) + (potionBonuses["attack"]   ?: 0) + boostRepo.combatStatBonus(Skills.ATTACK, flags, levels[Skills.ATTACK] ?: 1),
                     playerStrength     = (levels[Skills.STRENGTH]  ?: 1) + (potionBonuses["strength"] ?: 0) + boostRepo.combatStatBonus(Skills.STRENGTH, flags, levels[Skills.STRENGTH] ?: 1),
                     playerDefence      = (levels[Skills.DEFENSE]   ?: 1) + totalDefBonus + (potionBonuses["defense"] ?: 0) + boostRepo.combatStatBonus(Skills.DEFENSE, flags, levels[Skills.DEFENSE] ?: 1),
-                    playerHp           = (levels[Skills.HITPOINTS] ?: 1) + boostRepo.combatStatBonus(Skills.HITPOINTS, flags, levels[Skills.HITPOINTS] ?: 1) + flags.towerHpBonus,
+                    playerHp           = (levels[Skills.HITPOINTS] ?: 1) + boostRepo.hpLevelBonus(flags, levels[Skills.HITPOINTS] ?: 1) + flags.towerHpBonus,
                     weaponAttackBonus  = totalAtkBonus,
                     weaponStrBonus     = totalStrBonus,
                     combatStyle        = combatStyle,
@@ -1250,7 +1305,7 @@ class CombatViewModel @Inject constructor(
                 atk = (levels[Skills.ATTACK]    ?: 1) + boostRepo.combatStatBonus(Skills.ATTACK, flags, levels[Skills.ATTACK] ?: 1),
                 str = (levels[Skills.STRENGTH]  ?: 1) + boostRepo.combatStatBonus(Skills.STRENGTH, flags, levels[Skills.STRENGTH] ?: 1),
                 def = (levels[Skills.DEFENSE]   ?: 1) + totalDef + boostRepo.combatStatBonus(Skills.DEFENSE, flags, levels[Skills.DEFENSE] ?: 1),
-                hp  = (levels[Skills.HITPOINTS] ?: 1) + boostRepo.combatStatBonus(Skills.HITPOINTS, flags, levels[Skills.HITPOINTS] ?: 1) + flags.towerHpBonus,
+                hp  = (levels[Skills.HITPOINTS] ?: 1) + boostRepo.hpLevelBonus(flags, levels[Skills.HITPOINTS] ?: 1) + flags.towerHpBonus,
                 rng = (levels[Skills.RANGED]    ?: 1) + boostRepo.combatStatBonus(Skills.RANGED, flags, levels[Skills.RANGED] ?: 1),
                 mgc = (levels[Skills.MAGIC]     ?: 1) + boostRepo.combatStatBonus(Skills.MAGIC, flags, levels[Skills.MAGIC] ?: 1),
                 spellMaxHit = if (combatStyle == "magic") activeSpell?.maxHit ?: 0 else 0,
@@ -1396,7 +1451,7 @@ class CombatViewModel @Inject constructor(
             playerAttack       = (levels[Skills.ATTACK]    ?: 1) + (potionBonuses["attack"]   ?: 0) + boostRepo.combatStatBonus(Skills.ATTACK, flags, levels[Skills.ATTACK] ?: 1),
             playerStrength     = (levels[Skills.STRENGTH]  ?: 1) + (potionBonuses["strength"] ?: 0) + boostRepo.combatStatBonus(Skills.STRENGTH, flags, levels[Skills.STRENGTH] ?: 1),
             playerDefence      = (levels[Skills.DEFENSE]   ?: 1) + totalDefBonus + (potionBonuses["defense"] ?: 0) + boostRepo.combatStatBonus(Skills.DEFENSE, flags, levels[Skills.DEFENSE] ?: 1),
-            playerHp           = (levels[Skills.HITPOINTS] ?: 1) + boostRepo.combatStatBonus(Skills.HITPOINTS, flags, levels[Skills.HITPOINTS] ?: 1) + flags.towerHpBonus,
+            playerHp           = (levels[Skills.HITPOINTS] ?: 1) + boostRepo.hpLevelBonus(flags, levels[Skills.HITPOINTS] ?: 1) + flags.towerHpBonus,
             weaponAttackBonus  = totalAtkBonus,
             weaponStrBonus     = totalStrBonus,
             combatStyle        = combatStyle,

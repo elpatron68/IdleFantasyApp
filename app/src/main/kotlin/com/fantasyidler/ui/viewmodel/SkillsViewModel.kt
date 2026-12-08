@@ -446,6 +446,27 @@ class SkillsViewModel @Inject constructor(
 
     fun dismissSheet() = _uiState.update { it.copy(sheetSkill = null) }
 
+    /**
+     * Every activity [skill] unlocks on the current side of the sea, as (kind, key, level).
+     * Kind tells the sheet header how to name the key: "item", "agility" or "npc".
+     * Crafting skills read their recipes from CraftingViewModel instead.
+     */
+    fun unlockLadder(skill: String): List<Triple<String, String, Int>> {
+        val onIsle = uiState.value.onElderIsle
+        fun keep(key: String, elderSet: Set<String>) = if (onIsle) key in elderSet else key !in elderSet
+        val E = com.fantasyidler.data.model.ElderContent
+        return when (skill) {
+            Skills.MINING       -> gameData.ores.filter { keep(it.key, E.ORES) }.map { Triple("item", it.key, it.value.levelRequired) }
+            Skills.WOODCUTTING  -> gameData.trees.filter { keep(it.key, E.TREES) }.map { Triple("item", it.value.logName, it.value.levelRequired) }
+            Skills.FISHING      -> gameData.fish.filter { keep(it.key, E.FISH) }.map { Triple("item", it.key, it.value.levelRequired) }
+            Skills.AGILITY      -> gameData.agilityCourses.filter { keep(it.key, E.AGILITY_COURSES) }.map { Triple("agility", it.key, it.value.levelRequired) }
+            Skills.FIREMAKING   -> gameData.logs.filter { keep(it.key, E.LOGS) }.map { Triple("item", it.key, it.value.levelRequired) }
+            Skills.RUNECRAFTING -> if (onIsle) emptyList() else gameData.runes.map { Triple("item", it.key, it.value.levelRequired) }
+            Skills.THIEVING     -> if (onIsle) emptyList() else gameData.thievingNpcs.map { Triple("npc", it.key, it.value.levelRequired) }
+            else                -> emptyList()
+        }
+    }
+
     // ------------------------------------------------------------------
     // Session start
     // ------------------------------------------------------------------
@@ -1279,7 +1300,7 @@ class SkillsViewModel @Inject constructor(
         Skills.MINING, Skills.FISHING, Skills.WOODCUTTING, Skills.FARMING, Skills.THIEVING,
         Skills.FIREMAKING, Skills.AGILITY, Skills.SMITHING, Skills.COOKING, Skills.FLETCHING,
         Skills.CRAFTING, Skills.RUNECRAFTING, Skills.HERBLORE, Skills.CONSTRUCTION,
-        Skills.PRAYER, Skills.MERCANTILE, Skills.SLAYER,
+        Skills.ENCHANTING, Skills.PRAYER, Skills.MERCANTILE, Skills.SLAYER,
     )
 
     private fun computeSheetQuests(
