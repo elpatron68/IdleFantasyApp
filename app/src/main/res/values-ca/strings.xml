@@ -1447,6 +1447,8 @@
     <string name="slayer_kills_remaining">%1$d / %2$d kills</string> <!-- untranslated -->
     <string name="slayer_get_task">Get New Task</string> <!-- untranslated -->
     <string name="slayer_skip_task">Skip (30 pts)</string> <!-- untranslated -->
+    <string name="hold_to_skip">Hold to skip</string> <!-- untranslated -->
+    <string name="hold_to_claim">Hold to claim</string> <!-- untranslated -->
     <string name="slayer_no_task">No active task. Tap Get New Task.</string> <!-- untranslated -->
     <string name="slayer_task_stuck">This enemy is only found in an Expeditions dungeon you haven\'t discovered yet. Reroll for free.</string> <!-- untranslated -->
     <string name="slayer_reroll_free">Reroll (free)</string> <!-- untranslated -->

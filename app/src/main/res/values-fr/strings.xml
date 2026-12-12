@@ -1448,6 +1448,8 @@
     <string name="slayer_kills_remaining">%1$d / %2$d éliminations</string>
     <string name="slayer_get_task">Obtenir une nouvelle mission</string>
     <string name="slayer_skip_task">Passer (30 pts)</string>
+    <string name="hold_to_skip">Hold to skip</string> <!-- untranslated -->
+    <string name="hold_to_claim">Hold to claim</string> <!-- untranslated -->
     <string name="slayer_no_task">Aucune mission en cours. Touchez pour obtenir une nouvelle mission.</string>
     <string name="slayer_task_stuck">Cet ennemi se trouve uniquement dans un donjon d\'expédition que vous n\'avez pas encore découvert. Relancez gratuitement.</string>
     <string name="slayer_reroll_free">Relancer (gratuit)</string>

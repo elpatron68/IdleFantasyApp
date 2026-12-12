@@ -245,8 +245,8 @@
     "skill": "enchanting",
     "type": "craft",
     "target": "minor_enchant_scroll",
-    "amount": 40,
-    "description": "Scribe 40 Minor Enchantment Scrolls.",
+    "amount": 13,
+    "description": "Scribe 13 Minor Enchantment Scrolls.",
     "level_required": 1
   },
   {
@@ -255,8 +255,8 @@
     "skill": "enchanting",
     "type": "craft",
     "target": "grand_enchant_scroll",
-    "amount": 30,
-    "description": "Scribe 30 Grand Enchantment Scrolls.",
+    "amount": 10,
+    "description": "Scribe 10 Grand Enchantment Scrolls.",
     "level_required": 60
   }
 ]

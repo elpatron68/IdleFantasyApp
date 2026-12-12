@@ -575,19 +575,19 @@
     <string name="skilling_dungeon_shadow_vault_note_4">Ein privates Tagebuch: \'Die Schattengilde ist nicht einfach nur eine Gilde. Sie ist eine Regierung. Sie haben uns schon immer beobachtet.\'</string>
     <string name="skilling_dungeon_shadow_vault_note_5">Der tiefste Tresor ist nicht verschlossen. Er wird bewacht. Was darin wartet, ist das größte Geheimnis der Gilde – und ihre gefährlichsten Beschützer.</string>
     <string name="quest_enchanting_1_name">Verzauberung I</string>
-    <string name="quest_enchanting_1_objective">Schreibt 25 Schriftrollen mit schwachen Verzauberungen.</string>
+    <string name="quest_enchanting_1_objective">Schreibt 8 Schriftrollen mit schwachen Verzauberungen.</string>
     <string name="quest_enchanting_2_name">Verzauberung II</string>
-    <string name="quest_enchanting_2_objective">Schreibt 50 Schriftrollen mit geringfügigen Verzauberungen.</string>
+    <string name="quest_enchanting_2_objective">Schreibt 17 Schriftrollen mit geringfügigen Verzauberungen.</string>
     <string name="quest_enchanting_3_name">Verzauberung III</string>
-    <string name="quest_enchanting_3_objective">Schreibt 75 Schriftrollen mit mächtigen Verzauberungen.</string>
+    <string name="quest_enchanting_3_objective">Schreibt 25 Schriftrollen mit mächtigen Verzauberungen.</string>
     <string name="quest_enchanting_4_name">Verzauberung IV</string>
-    <string name="quest_enchanting_4_objective">Schreibt 100 Schriftrollen mit großen Verzauberungen.</string>
+    <string name="quest_enchanting_4_objective">Schreibt 33 Schriftrollen mit großen Verzauberungen.</string>
     <string name="quest_enchanting_5_name">Verzauberung V</string>
-    <string name="quest_enchanting_5_objective">Schreibt 150 Schriftrollen mit mythischen Verzauberungen.</string>
+    <string name="quest_enchanting_5_objective">Schreibt 50 Schriftrollen mit mythischen Verzauberungen.</string>
     <string name="quest_enchanting_6_name">Verzauberung VI</string>
-    <string name="quest_enchanting_6_objective">Schreibt 50 Schriftrollen mit legendären Verzauberungen.</string>
+    <string name="quest_enchanting_6_objective">Schreibt 17 Schriftrollen mit legendären Verzauberungen.</string>
     <string name="quest_daily_scribe_minor_name">Schriftrollenübung</string>
-    <string name="quest_daily_scribe_minor_objective">Schreibt 40 Schriftrollen mit schwachen Verzauberungen.</string>
+    <string name="quest_daily_scribe_minor_objective">Schreibt 13 Schriftrollen mit schwachen Verzauberungen.</string>
     <string name="quest_daily_scribe_grand_name">Großauftrag</string>
-    <string name="quest_daily_scribe_grand_objective">Schreibt 30 Schriftrollen mit großen Verzauberungen.</string>
+    <string name="quest_daily_scribe_grand_objective">Schreibt 10 Schriftrollen mit großen Verzauberungen.</string>
 </resources>

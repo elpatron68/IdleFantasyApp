@@ -1447,6 +1447,8 @@
     <string name="slayer_kills_remaining">%1$d / %2$d scalpi</string>
     <string name="slayer_get_task">Nuovo Incarico</string>
     <string name="slayer_skip_task">Ignora (30 punti)</string>
+    <string name="hold_to_skip">Hold to skip</string> <!-- untranslated -->
+    <string name="hold_to_claim">Hold to claim</string> <!-- untranslated -->
     <string name="slayer_no_task">Nessun incarico. Tocca per ottenerne uno.</string>
     <string name="slayer_task_stuck">Questo obbiettivo si trova in un dungeon a cui non hai ancora accesso. Puoi cambiarlo gratuitamente.</string>
     <string name="slayer_reroll_free">Cambia (gratis)</string>

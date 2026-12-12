@@ -1447,6 +1447,8 @@
     <string name="slayer_kills_remaining">%1$d / %2$d kills</string> <!-- untranslated -->
     <string name="slayer_get_task">Nieuwe Taak Ophalen</string>
     <string name="slayer_skip_task">Overslaan (30 pts)</string>
+    <string name="hold_to_skip">Hold to skip</string> <!-- untranslated -->
+    <string name="hold_to_claim">Hold to claim</string> <!-- untranslated -->
     <string name="slayer_no_task">Geen actieve taak. Tik op Nieuwe Taak Ophalen.</string>
     <string name="slayer_task_stuck">Deze vijand is alleen te vinden in een Expeditie-kerker die je nog niet hebt ontdekt. Hergooi gratis.</string>
     <string name="slayer_reroll_free">Hergooi (gratis)</string>

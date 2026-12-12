@@ -112,6 +112,9 @@ class SiegeReplay(val setup: SiegeSimulator.Setup, events: List<Event>) {
         val foes = start?.foes.orEmpty()
         val foeHp = IntArray(foes.size) { foes[it].maxHp }
         val foeHurt = BooleanArray(foes.size)
+        // Down only from its FoeDown event: the killing blow is logged a moment earlier, and
+        // treating 0 HP as down hid the foe until its death animation started.
+        val foeDown = BooleanArray(foes.size)
         val defHp = IntArray(garrison.size) { start?.defenderHp?.getOrNull(it) ?: garrison[it].maxHp }
         val defHurt = BooleanArray(garrison.size)
         val defActing = BooleanArray(garrison.size)
@@ -177,6 +180,7 @@ class SiegeReplay(val setup: SiegeSimulator.Setup, events: List<Event>) {
                     }
                 }
                 is SiegeSimulator.FoeDown -> foes.getOrNull(e.foe)?.let {
+                    foeDown[e.foe] = true
                     if (inFx) fx += SiegeFx(SiegeFxKind.FOE_DOWN, age, foe = e.foe)
                     say(SiegeLine.FoeDown(it))
                 }
@@ -206,7 +210,7 @@ class SiegeReplay(val setup: SiegeSimulator.Setup, events: List<Event>) {
             waves     = start?.waves ?: 0,
             wallHp    = wall.coerceIn(0, setup.wallHp),
             wallMax   = setup.wallHp,
-            foes      = foes.mapIndexed { i, f -> SiegeFoeView(f, foeHp[i].coerceIn(0, f.maxHp), atWall, foeHp[i] <= 0, foeHurt[i]) },
+            foes      = foes.mapIndexed { i, f -> SiegeFoeView(f, foeHp[i].coerceIn(0, f.maxHp), atWall, foeDown[i], foeHurt[i]) },
             defenders = garrison.mapIndexed { i, d -> SiegeDefenderView(d, defHp[i].coerceIn(0, d.maxHp), defHp[i] <= 0, defHurt[i], defActing[i]) },
             lines     = lines.toList(),
             wallHurt  = wallHurt,

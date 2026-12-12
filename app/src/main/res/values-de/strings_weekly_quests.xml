@@ -62,7 +62,7 @@
     <string name="quest_weekly_guild_supporter_name">Gildenförderer</string>
     <string name="quest_weekly_guild_supporter_desc">Schließt diese Woche 20 tägliche Gildenaufträge ab.</string>
     <string name="quest_weekly_scribe_minor_name">Tinte, Tinte und noch mehr Tinte</string>
-    <string name="quest_weekly_scribe_minor_desc">Verfasst diese Woche 300 Schriftrollen für schwache Verzauberungen.</string>
+    <string name="quest_weekly_scribe_minor_desc">Verfasst diese Woche 100 Schriftrollen für schwache Verzauberungen.</string>
     <string name="quest_weekly_scribe_mythic_name">Brennende Seiten</string>
-    <string name="quest_weekly_scribe_mythic_desc">Verfasst diese Woche 150 Schriftrollen für mythische Verzauberungen.</string>
+    <string name="quest_weekly_scribe_mythic_desc">Verfasst diese Woche 50 Schriftrollen für mythische Verzauberungen.</string>
 </resources>
