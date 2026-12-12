@@ -1447,6 +1447,8 @@
     <string name="slayer_kills_remaining">残り討伐数: %1$d / %2$d</string>
     <string name="slayer_get_task">新しい任務を受ける</string>
     <string name="slayer_skip_task">スキップ (30 Pt)</string>
+    <string name="hold_to_skip">Hold to skip</string> <!-- untranslated -->
+    <string name="hold_to_claim">Hold to claim</string> <!-- untranslated -->
     <string name="slayer_no_task">アクティブな任務はありません。「新しい任務を受ける」をタップしてください。</string>
     <string name="slayer_task_stuck">未発見の遠征ダンジョンに出現する敵です。無料で再抽選できます。</string>
     <string name="slayer_reroll_free">再抽選 (無料)</string>

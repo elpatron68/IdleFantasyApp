@@ -1462,6 +1462,8 @@
     <string name="slayer_kills_remaining">%1$d / %2$d zabitých</string>
     <string name="slayer_get_task">Získat nový úkol</string>
     <string name="slayer_skip_task">Přeskočit (30 bodů)</string>
+    <string name="hold_to_skip">Hold to skip</string> <!-- untranslated -->
+    <string name="hold_to_claim">Hold to claim</string> <!-- untranslated -->
     <string name="slayer_no_task">Nemáte žádný aktivní úkol. Klepněte na „Získat nový úkol“.</string>
     <string name="slayer_task_stuck">Tohoto nepřítele najdete jen v expedici, kterou jsi ještě neobjevil. Úkol si můžeš zdarma vyměnit za jiný.</string>
     <string name="slayer_reroll_free">Vyměnit (zdarma)</string>

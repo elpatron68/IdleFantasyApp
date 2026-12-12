@@ -1467,6 +1467,8 @@
     <string name="slayer_kills_remaining">%1$d / %2$d убийств</string>
     <string name="slayer_get_task">Получить задание</string>
     <string name="slayer_skip_task">Пропустить (30 очков)</string>
+    <string name="hold_to_skip">Hold to skip</string> <!-- untranslated -->
+    <string name="hold_to_claim">Hold to claim</string> <!-- untranslated -->
     <string name="slayer_no_task">Нет активного задания. Нажмите «Получить задание».</string>
     <string name="slayer_task_stuck">Этот враг обитает только в подземелье Экспедиций, которое вы ещё не открыли. Переназначьте бесплатно.</string>
     <string name="slayer_reroll_free">Переназначить (бесплатно)</string>

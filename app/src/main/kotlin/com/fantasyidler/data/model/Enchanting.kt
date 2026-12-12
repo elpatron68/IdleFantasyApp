@@ -113,10 +113,11 @@ object Enchanting {
 
     /**
      * Session minutes one scroll takes to scribe. Slowing scribing (rather than cutting scroll
-     * XP) puts 1 to 99 on par with Runecrafting without multiplying the logs and runes it eats
-     * or the scrolls a maxed scribe ends up holding (issue #2226).
+     * XP) stretches 1 to 99 (issue #2226) without multiplying the logs and runes it eats or the
+     * scrolls a maxed scribe ends up holding. 15 made guild dailies take hours (issue #2234), so
+     * it is 3 with every scroll quest amount cut to a third to match.
      */
-    const val SCRIBE_MINUTES_PER_SCROLL = 15
+    const val SCRIBE_MINUTES_PER_SCROLL = 3
 
     /** Session minutes per crafted item for [skillName]: only Enchanting scrolls take longer. */
     fun minutesPerCraft(skillName: String): Int =

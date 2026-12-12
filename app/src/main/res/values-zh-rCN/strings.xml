@@ -1447,6 +1447,8 @@
     <string name="slayer_kills_remaining">击杀 %1$d / %2$d</string>
     <string name="slayer_get_task">领取新任务</string>
     <string name="slayer_skip_task">跳过（30积分）</string>
+    <string name="hold_to_skip">Hold to skip</string> <!-- untranslated -->
+    <string name="hold_to_claim">Hold to claim</string> <!-- untranslated -->
     <string name="slayer_no_task">暂无任务。点击领取新任务。</string>
     <string name="slayer_task_stuck">此敌人仅出现在你尚未发现的远征副本中。可免费重置。</string>
     <string name="slayer_reroll_free">重置（免费）</string>

@@ -1,3 +1,8 @@
+v2.3.5
+• Enchanting scrolls scribe much faster, and every scroll quest asks for a third as many scrolls
+• Skipping a Slayer task and claiming a seasonal XP boost now need a short hold, so a stray tap can't spend them
+• Siege warbands crowd right up to the wall instead of the back rows hanging back, and fallen attackers no longer vanish and reappear before dying
+
 v2.3.4
 • Enchanting scrolls take much longer to scribe, so reaching 99 now takes about as long as Runecrafting
 • The Rime Wyrm now has boss art
