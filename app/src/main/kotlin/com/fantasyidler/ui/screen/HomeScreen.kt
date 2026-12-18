@@ -744,101 +744,107 @@ fun HomeScreen(
             val siegeSlot by viewModel.siegeHome.collectAsState()
             val siegeReady = siegeSlot?.completed == true
             val townGridRows: @Composable () -> Unit = {
-                if (state.onElderIsle) {
-                    // Isle-flavored grid: mirrors mainland town-grid card styling; 4 cards.
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier              = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TownGridCard(Icons.Filled.ShoppingCart,          stringResource(R.string.elder_isle_shop_title),          onClick = onNavigateToElderIsleShop,          modifier = Modifier.weight(1f))
-                            TownGridCard(Icons.Filled.Shield,                stringResource(R.string.elder_isle_armor_master_title), onClick = onNavigateToElderArmorMaster,       modifier = Modifier.weight(1f))
-                        }
-                        Row(
-                            modifier              = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TownGridCard(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.elder_isle_lore_master_title),   onClick = onNavigateToLoreMaster,             modifier = Modifier.weight(1f))
-                            TownGridCard(Icons.Filled.Explore,               stringResource(R.string.elder_isle_return),              onClick = viewModel::toggleElderIsleLocation, modifier = Modifier.weight(1f))
-                        }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier              = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TownGridCard(Icons.Filled.ShoppingCart, stringResource(R.string.label_shop),       onClick = onNavigateToShop,      modifier = Modifier.weight(1f))
-                            TownGridCard(Icons.Filled.Person,        stringResource(R.string.inn_title),        onClick = onNavigateToInn,       modifier = Modifier.weight(1f))
-                            TownGridCard(Icons.Filled.Group,         stringResource(R.string.guild_hall_title), onClick = onNavigateToGuildHall, modifier = Modifier.weight(1f), badgeCount = state.guildClaimableCount)
-                        }
-                        Row(
-                            modifier              = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TownGridCard(Icons.Filled.Star,                    stringResource(R.string.church_title),   onClick = onNavigateToChurch,   modifier = Modifier.weight(1f), iconTint = churchTint)
-                            TownGridCard(Icons.AutoMirrored.Filled.Assignment, stringResource(R.string.builder_title),  onClick = onNavigateToBuilder,  modifier = Modifier.weight(1f))
-                            TownGridCard(Icons.Filled.Shield,                  stringResource(R.string.slayer_title),   onClick = onNavigateToSlayer,   modifier = Modifier.weight(1f))
-                        }
-                        Row(
-                            modifier              = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TownGridCard(Icons.Filled.Celebration,    stringResource(R.string.carnival_title), onClick = onNavigateToCarnival, modifier = Modifier.weight(1f))
-                            TownGridCard(Icons.Filled.AccountBalance, stringResource(R.string.monument_title), onClick = onNavigateToMonument, modifier = Modifier.weight(1f), showDot = monumentTouchDotVisible)
-                            TownGridCard(Icons.Filled.Home,           stringResource(R.string.house_title),    onClick = onNavigateToHouse,    modifier = Modifier.weight(1f))
-                        }
-                        // Show the Set Sail button as soon as the Dock is built, even before
-                        // the Sea Serpent falls. Pre-kill tap surfaces the "defeat the Sea
-                        // Serpent" snackbar via toggleElderIsleLocation, so the requirement is
-                        // discoverable from Home instead of hidden.
-                        Row(
-                            modifier              = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TownGridCard(Icons.Filled.Pets, stringResource(R.string.pet_arena_title), onClick = onNavigateToPetArena, modifier = Modifier.weight(1f), showDot = petArenaReady)
-                            TownGridCard(Icons.Filled.Castle, stringResource(R.string.siege_town_card), onClick = onNavigateToSiege, modifier = Modifier.weight(1f), showDot = siegeReady)
-                            if (state.dockBuilt) {
-                                TownGridCard(
-                                    Icons.Filled.Explore,
-                                    stringResource(R.string.elder_isle_set_sail),
-                                    onClick = viewModel::toggleElderIsleLocation,
-                                    modifier = Modifier.weight(1f),
-                                )
+                // Shared column so the Sync row gets the same 8.dp gap as the grid rows above.
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.onElderIsle) {
+                        // Isle-flavored grid: mirrors mainland town-grid card styling; 4 cards.
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier              = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TownGridCard(Icons.Filled.ShoppingCart,          stringResource(R.string.elder_isle_shop_title),          onClick = onNavigateToElderIsleShop,          modifier = Modifier.weight(1f))
+                                TownGridCard(Icons.Filled.Shield,                stringResource(R.string.elder_isle_armor_master_title), onClick = onNavigateToElderArmorMaster,       modifier = Modifier.weight(1f))
                             }
-                            // Keep the three-column card width when the row isn't full.
-                            if (!state.dockBuilt) Spacer(Modifier.weight(1f))
+                            Row(
+                                modifier              = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TownGridCard(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.elder_isle_lore_master_title),   onClick = onNavigateToLoreMaster,             modifier = Modifier.weight(1f))
+                                TownGridCard(Icons.Filled.Explore,               stringResource(R.string.elder_isle_return),              onClick = viewModel::toggleElderIsleLocation, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier              = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TownGridCard(Icons.Filled.ShoppingCart, stringResource(R.string.label_shop),       onClick = onNavigateToShop,      modifier = Modifier.weight(1f))
+                                TownGridCard(Icons.Filled.Person,        stringResource(R.string.inn_title),        onClick = onNavigateToInn,       modifier = Modifier.weight(1f))
+                                TownGridCard(Icons.Filled.Group,         stringResource(R.string.guild_hall_title), onClick = onNavigateToGuildHall, modifier = Modifier.weight(1f), badgeCount = state.guildClaimableCount)
+                            }
+                            Row(
+                                modifier              = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TownGridCard(Icons.Filled.Star,                    stringResource(R.string.church_title),   onClick = onNavigateToChurch,   modifier = Modifier.weight(1f), iconTint = churchTint)
+                                TownGridCard(Icons.AutoMirrored.Filled.Assignment, stringResource(R.string.builder_title),  onClick = onNavigateToBuilder,  modifier = Modifier.weight(1f))
+                                TownGridCard(Icons.Filled.Shield,                  stringResource(R.string.slayer_title),   onClick = onNavigateToSlayer,   modifier = Modifier.weight(1f))
+                            }
+                            Row(
+                                modifier              = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TownGridCard(Icons.Filled.Celebration,    stringResource(R.string.carnival_title), onClick = onNavigateToCarnival, modifier = Modifier.weight(1f))
+                                TownGridCard(Icons.Filled.AccountBalance, stringResource(R.string.monument_title), onClick = onNavigateToMonument, modifier = Modifier.weight(1f), showDot = monumentTouchDotVisible)
+                                TownGridCard(Icons.Filled.Home,           stringResource(R.string.house_title),    onClick = onNavigateToHouse,    modifier = Modifier.weight(1f))
+                            }
+                            // Show the Set Sail button as soon as the Dock is built, even before
+                            // the Sea Serpent falls. Pre-kill tap surfaces the "defeat the Sea
+                            // Serpent" snackbar via toggleElderIsleLocation, so the requirement is
+                            // discoverable from Home instead of hidden.
+                            Row(
+                                modifier              = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TownGridCard(Icons.Filled.Pets, stringResource(R.string.pet_arena_title), onClick = onNavigateToPetArena, modifier = Modifier.weight(1f), showDot = petArenaReady)
+                                TownGridCard(Icons.Filled.Castle, stringResource(R.string.siege_town_card), onClick = onNavigateToSiege, modifier = Modifier.weight(1f), showDot = siegeReady)
+                                if (state.dockBuilt) {
+                                    TownGridCard(
+                                        Icons.Filled.Explore,
+                                        stringResource(R.string.elder_isle_set_sail),
+                                        onClick = viewModel::toggleElderIsleLocation,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                // Keep the three-column card width when the row isn't full.
+                                if (!state.dockBuilt) Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
-                }
-                Row(
-                    modifier              = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    TownGridCard(
-                        icon        = Icons.Filled.CloudUpload,
-                        name        = stringResource(R.string.home_sync_title),
-                        contentDesc = stringResource(R.string.home_sync_content_desc),
-                        onClick     = {
-                            openSaveViewer(
-                                viewerUrl            = viewerUrl,
-                                context              = context,
-                                onNavigateToSettings = onNavigateToSettings,
-                            )
-                        },
-                        onLongClick = {
-                            triggerSaveViewerUpload(
-                                viewerUrl            = viewerUrl,
-                                context              = context,
-                                settingsViewModel    = settingsViewModel,
-                                onUploadingChange    = { isViewerUploading = it },
-                                onNavigateToSettings = onNavigateToSettings,
-                            )
-                        },
-                        modifier    = Modifier.weight(1f),
-                        isLoading   = isViewerUploading,
-                        enabled     = !isViewerUploading,
-                    )
+                    Row(
+                        modifier              = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TownGridCard(
+                            icon        = Icons.Filled.CloudUpload,
+                            name        = stringResource(R.string.home_sync_title),
+                            contentDesc = stringResource(R.string.home_sync_content_desc),
+                            onClick     = {
+                                openSaveViewer(
+                                    viewerUrl            = viewerUrl,
+                                    context              = context,
+                                    onNavigateToSettings = onNavigateToSettings,
+                                )
+                            },
+                            onLongClick = {
+                                triggerSaveViewerUpload(
+                                    viewerUrl            = viewerUrl,
+                                    context              = context,
+                                    settingsViewModel    = settingsViewModel,
+                                    onUploadingChange    = { isViewerUploading = it },
+                                    onNavigateToSettings = onNavigateToSettings,
+                                )
+                            },
+                            modifier    = Modifier.weight(1f),
+                            isLoading   = isViewerUploading,
+                            enabled     = !isViewerUploading,
+                        )
+                        // Keep the three-column card width: Sync is a single tile in its row.
+                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
             if (state.collapsibleTownGrid) {
